@@ -1,0 +1,10 @@
+flowchart LR
+  U["React SPA"] --> API["FastAPI<br/>/api/v1"]
+  API --> GW{"Ingestion<br/>gatekeeper"}
+  GW -->|reject| LOG[("Audit log")]
+  GW -->|accept| Q[["Job queue"]]
+  Q --> W["Worker<br/>OCR + LLM extraction"]
+  W --> S3[("Object storage")]
+  W --> DB[("Database<br/>metadata · jobs")]
+  W --> IX[("Search index")]
+  DB --> DASH["Compliance<br/>dashboard"]

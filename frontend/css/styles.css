@@ -1048,3 +1048,56 @@ input, select, textarea { font-family: inherit; }
   .doc-grid { grid-template-columns: 1fr; }
   .dropzone { padding: 2rem 1rem; }
 }
+
+/* ============================================================
+   Compliance Dashboard — Fig 10.3
+   Uses the global design tokens only; no new palette.
+   ============================================================ */
+.dash-head { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; margin-bottom:1.25rem; flex-wrap:wrap; }
+.dash-title { font-size:1.35rem; font-weight:700; color:var(--text); display:flex; align-items:center; gap:.55rem; }
+.dash-title i { color:var(--primary-h); }
+.dash-sub { color:var(--text-muted); font-size:.88rem; margin-top:.35rem; }
+.dash-stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(205px,1fr)); gap:1rem; margin-bottom:1.15rem; }
+.dash-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius); padding:1.05rem 1.15rem; box-shadow:var(--shadow); backdrop-filter:blur(12px); }
+.dash-card-label { display:flex; align-items:center; gap:.45rem; font-size:.71rem; letter-spacing:.09em; text-transform:uppercase; color:var(--text-muted); }
+.dash-card-label i { color:var(--primary-h); }
+.dash-card-value { font-size:1.85rem; font-weight:700; color:var(--text); line-height:1.12; margin:.5rem 0 .2rem; font-variant-numeric:tabular-nums; }
+.dash-card-foot { font-size:.76rem; color:var(--text-dim); line-height:1.35; }
+.dash-card.accent .dash-card-value { color:var(--accent); }
+.dash-card.warn .dash-card-value { color:var(--accent-warm); }
+.dash-card.bad .dash-card-value { color:var(--danger); }
+.dash-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem; }
+@media (max-width:900px) { .dash-grid { grid-template-columns:1fr; } }
+.dash-panel { background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius); padding:1.15rem 1.25rem; box-shadow:var(--shadow); backdrop-filter:blur(12px); }
+.dash-panel-title { display:flex; align-items:center; gap:.5rem; font-size:.93rem; font-weight:600; color:var(--text); margin-bottom:1rem; }
+.dash-panel-title i { color:var(--primary-h); }
+.dash-bar-row { display:grid; grid-template-columns:120px 1fr 42px; align-items:center; gap:.65rem; margin-bottom:.55rem; font-size:.8rem; color:var(--text-muted); }
+.dash-bar-track { height:8px; background:rgba(255,255,255,.06); border-radius:999px; overflow:hidden; }
+.dash-bar-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,var(--primary),var(--secondary)); transition:width var(--transition); }
+.dash-bar-fill.ok { background:linear-gradient(90deg,#059669,var(--accent)); }
+.dash-bar-fill.warn { background:linear-gradient(90deg,#b45309,var(--accent-warm)); }
+.dash-bar-fill.bad { background:linear-gradient(90deg,#991b1b,var(--danger)); }
+.dash-bar-value { text-align:right; color:var(--text); font-variant-numeric:tabular-nums; }
+.dash-table { width:100%; border-collapse:collapse; font-size:.81rem; }
+.dash-table th { text-align:left; color:var(--text-muted); font-size:.7rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; padding:.5rem .6rem; border-bottom:1px solid var(--card-border); }
+.dash-table td { padding:.55rem .6rem; color:var(--text); border-bottom:1px solid rgba(255,255,255,.04); vertical-align:top; }
+.dash-table tr:last-child td { border-bottom:none; }
+.dash-empty { color:var(--text-dim); font-size:.84rem; padding:.75rem 0; line-height:1.5; }
+
+/* ---------- Pipeline Monitor — Fig 10.2 ---------- */
+.pipeline-feed { display:flex; flex-direction:column; gap:.85rem; }
+.pipeline-row { border:1px solid var(--card-border); border-radius:var(--radius-sm); padding:.8rem .9rem; background:rgba(255,255,255,0.015); }
+.pipeline-row-head { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; margin-bottom:.65rem; }
+.pipeline-name { display:flex; align-items:center; gap:.5rem; font-size:.86rem; font-weight:600; color:var(--text); min-width:0; }
+.pipeline-name i { color:var(--primary-h); }
+.pipeline-name span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:38ch; }
+.pipeline-row-meta { display:flex; align-items:center; gap:.55rem; font-size:.74rem; color:var(--text-muted); }
+.pipeline-track { display:flex; align-items:center; gap:.3rem; flex-wrap:wrap; }
+.stage-chip { font-size:.68rem; font-weight:600; letter-spacing:.05em; padding:.2rem .55rem; border-radius:999px; border:1px solid transparent; white-space:nowrap; }
+.stage-chip.pending { color:var(--text-dim); border-color:rgba(255,255,255,.07); background:rgba(255,255,255,.02); }
+.stage-chip.done { color:#6ee7b7; background:rgba(16,185,129,.14); border-color:rgba(16,185,129,.3); }
+.stage-chip.active { color:#c7d2fe; background:rgba(99,102,241,.18); border-color:rgba(99,102,241,.45); animation:pulseStage 1.4s ease-in-out infinite; }
+.stage-chip.failed { color:#fca5a5; background:rgba(239,68,68,.16); border-color:rgba(239,68,68,.35); }
+@keyframes pulseStage { 0%,100% { opacity:1 } 50% { opacity:.55 } }
+.stage-arrow { font-size:.5rem; color:var(--text-dim); }
+.pipeline-msg { margin-top:.55rem; font-size:.76rem; color:var(--text-muted); line-height:1.4; }

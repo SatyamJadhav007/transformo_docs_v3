@@ -1,0 +1,6 @@
+flowchart LR
+  USERS["USERS<br/>user_id PK<br/>email UK<br/>role"] -->|"1 : N"| DOCS["DOCUMENTS<br/>doc_id PK<br/>user_id FK<br/>filename · status"]
+  DOCS -->|"1 : N"| JOBS["JOBS<br/>job_id PK<br/>doc_id FK<br/>status"]
+  JOBS -->|"1 : N"| PAGES["EXTRACTED_PAGES<br/>page_id PK<br/>job_id FK<br/>text_layer"]
+  JOBS -->|"1 : 1"| REP["ACCESSIBILITY_<br/>REPORTS<br/>report_id PK<br/>score"]
+  JOBS -->|"1 : N"| LOGS["AUDIT_LOGS<br/>log_id PK<br/>event · actor"]

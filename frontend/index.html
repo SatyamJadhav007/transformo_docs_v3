@@ -37,6 +37,12 @@
         <button class="btn btn-ghost" onclick="toggleView('ask')" id="nav-ask">
           <i class="fa-solid fa-robot"></i> Ask AI
         </button>
+        <button class="btn btn-ghost" onclick="toggleView('dashboard')" id="nav-dashboard">
+          <i class="fa-solid fa-chart-simple"></i> Dashboard
+        </button>
+        <button class="btn btn-ghost" onclick="toggleView('pipeline')" id="nav-pipeline">
+          <i class="fa-solid fa-diagram-project"></i> Pipeline
+        </button>
         <button class="btn btn-primary" onclick="document.getElementById('file-input').click()">
           <i class="fa-solid fa-plus"></i> Upload
         </button>
@@ -203,6 +209,56 @@
             </div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- ======================== COMPLIANCE DASHBOARD ======================== -->
+    <section id="view-dashboard" class="view">
+      <div class="dash-head">
+        <div>
+          <h2 class="dash-title"><i class="fa-solid fa-chart-simple"></i> Compliance Dashboard</h2>
+          <p class="dash-sub">Live audit of ingestion decisions, transformation status and accessibility scoring.</p>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="loadDashboard()">
+          <i class="fa-solid fa-arrows-rotate"></i> Refresh
+        </button>
+      </div>
+
+      <div class="dash-stat-grid" id="dash-stats"></div>
+
+      <div class="dash-grid">
+        <div class="dash-panel">
+          <h3 class="dash-panel-title"><i class="fa-solid fa-diagram-project"></i> Pipeline Status</h3>
+          <div id="dash-status"></div>
+        </div>
+        <div class="dash-panel">
+          <h3 class="dash-panel-title"><i class="fa-solid fa-tags"></i> Documents by Type</h3>
+          <div id="dash-types"></div>
+        </div>
+      </div>
+
+      <div class="dash-panel">
+        <h3 class="dash-panel-title"><i class="fa-solid fa-shield-halved"></i> Ingestion Gatekeeper — Rejected Uploads</h3>
+        <div id="dash-rejections"></div>
+      </div>
+    </section>
+
+    <!-- ======================== PIPELINE MONITOR ======================== -->
+    <section id="view-pipeline" class="view">
+      <div class="dash-head">
+        <div>
+          <h2 class="dash-title"><i class="fa-solid fa-diagram-project"></i> Pipeline Monitor</h2>
+          <p class="dash-sub">Stage-by-stage execution trace from the job_events audit log — ingestion to completion.</p>
+        </div>
+        <div style="display:flex;gap:.5rem;align-items:center">
+          <span class="dash-pill green" id="pipeline-live"><i class="fa-solid fa-circle" style="font-size:.5rem"></i> live · 2s</span>
+          <button class="btn btn-outline btn-sm" onclick="loadPipelineView()">
+            <i class="fa-solid fa-arrows-rotate"></i> Refresh
+          </button>
+        </div>
+      </div>
+      <div class="dash-panel">
+        <div id="pipeline-feed" class="pipeline-feed"></div>
       </div>
     </section>
 

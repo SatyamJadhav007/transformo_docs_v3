@@ -1,0 +1,10 @@
+flowchart LR
+  EU(["End user"]) --- UC1["Upload document"]
+  EU --- UC2["View status"]
+  EU --- UC3["Search / ask"]
+  EX(["External system"]) --- UC1
+  EX --- UC4["Export output"]
+  AD(["Administrator"]) --- UC5["Configure policies"]
+  AD --- UC6["Review compliance"]
+  UC1 -.->|include| UC7["Validate format"]
+  UC1 -.->|include| UC8["Transform document"]

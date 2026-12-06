@@ -1,0 +1,10 @@
+flowchart LR
+  U["User"] -->|"document, query"| P(("0<br/>TransformoDocs"))
+  A["Administrator"] -->|"policies"| P
+  E["External system"] -->|"API upload"| P
+  P -->|"result, report"| U
+  P -->|"compliance report"| A
+  P -->|"JSON + artefact"| E
+  P <--> D1[("D1 Documents")]
+  P <--> D2[("D2 Metadata & audit")]
+  P <--> D3[("D3 Search index")]

@@ -1,0 +1,35 @@
+classDiagram
+  direction LR
+  class User {
+    +String id
+    +String email
+    +String role
+  }
+  class Document {
+    +String id
+    +String filename
+    +String status
+  }
+  class TransformationJob {
+    +String id
+    +String status
+    +int processing_ms
+  }
+  class ExtractedContent {
+    +String page_id
+    +int page_no
+    +String text_layer
+  }
+  class AccessibilityReport {
+    +float score
+    +Date issued_on
+  }
+  class AuditLog {
+    +String event
+    +DateTime timestamp
+  }
+  User "1" --> "*" Document
+  Document "1" --> "*" TransformationJob
+  TransformationJob "1" --> "*" ExtractedContent
+  TransformationJob "1" --> "1" AccessibilityReport
+  TransformationJob "1" --> "*" AuditLog

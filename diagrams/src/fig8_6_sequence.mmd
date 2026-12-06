@@ -1,0 +1,22 @@
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant A as API
+  participant G as Gatekeeper
+  participant W as Worker
+  participant S as Storage + DB
+  U->>A: POST /documents/upload
+  A->>G: validate format + signature
+  alt rejected
+    G-->>A: 422 with reason
+    A->>S: audit log (rejected)
+    A-->>U: 422 + reason
+  else accepted
+    A->>S: save file, job = QUEUED
+    A-->>U: 202 + statusUrl
+  end
+  W->>S: read file
+  W->>W: OCR then layout then tagging
+  W->>S: save PDF/DOCX/JSON, index
+  W->>S: job = COMPLETED
+  A-->>U: SSE event COMPLETED + URL

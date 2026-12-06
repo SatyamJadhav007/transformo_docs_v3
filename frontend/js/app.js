@@ -26,13 +26,15 @@ document.addEventListener('DOMContentLoaded', () => {
 // ── View Switching ────────────────────────────────────────────
 function toggleView(view) {
   currentView = view;
-  ['library','search','ask'].forEach(v => {
+  ['library','search','ask','dashboard','pipeline'].forEach(v => {
     const el = document.getElementById('view-' + v);
     const btn = document.getElementById('nav-' + v);
     if (el) el.classList.toggle('active', v === view);
     if (btn) btn.classList.toggle('active-nav', v === view);
   });
   if (view === 'ask') refreshAskDocList();
+  if (view === 'dashboard') loadDashboard();
+  if (view === 'pipeline') { loadPipelineView(); startPipelineTimer(); } else { stopPipelineTimer(); }
 }
 
 // ── API Status ────────────────────────────────────────────────
@@ -95,6 +97,24 @@ async function handleFiles(files) {
   const toastStatus = document.getElementById('toast-status');
   const toastBar = document.getElementById('toast-bar');
 
+  // Client-side pre-check mirrors the server gatekeeper (server is still authoritative)
+  const ALLOWED_EXT = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.tif', '.tiff'];
+  const acceptedFiles = [];
+  const blockedFiles = [];
+  for (const f of files) {
+    const ext = (f.name.match(/\.[^.]+$/) || [''])[0].toLowerCase();
+    (ALLOWED_EXT.includes(ext) ? acceptedFiles : blockedFiles).push(f);
+  }
+  if (blockedFiles.length) {
+    showToastError(
+      `Blocked by ingestion gatekeeper: ${blockedFiles.map(f => f.name).join(', ')} — ` +
+      `only PDF, PNG, JPG, WEBP and TIFF are accepted.`
+    );
+    if (!acceptedFiles.length) return;
+  }
+  files = acceptedFiles;
+
+  toastBar.style.background = '';
   const label = files.length === 1 ? files[0].name : `${files.length} files`;
   toastName.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Uploading ${label}`;
   toastStatus.className = 'badge badge-blue';
@@ -737,6 +757,157 @@ async function saveConfig() {
 }
 
 // ── Helpers ───────────────────────────────────────────────────
+// ── Pipeline Monitor ──────────────────────────────────────────
+const PIPELINE_STAGES = ['QUEUED','ROUTING','EXTRACTING','CLASSIFYING','INDEXING','COMPLETED'];
+let pipelineTimer = null;
+
+function startPipelineTimer() {
+  stopPipelineTimer();
+  pipelineTimer = setInterval(loadPipelineView, 2000);
+}
+function stopPipelineTimer() {
+  if (pipelineTimer) { clearInterval(pipelineTimer); pipelineTimer = null; }
+}
+
+async function loadPipelineView() {
+  const box = document.getElementById('pipeline-feed');
+  if (!box) return;
+  try {
+    const res = await fetch(`${API}/documents/pipeline-feed?limit=25`);
+    if (!res.ok) throw new Error('feed returned ' + res.status);
+    renderPipelineFeed(await res.json());
+  } catch (e) {
+    box.innerHTML = `<div class="dash-empty">Pipeline feed unavailable: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function renderPipelineFeed(payload) {
+  const box = document.getElementById('pipeline-feed');
+  const docs = (payload && payload.documents) || [];
+  if (!docs.length) {
+    box.innerHTML = `<div class="dash-empty">No jobs yet. Upload a document — it will appear here with every stage transition.</div>`;
+    return;
+  }
+
+  box.innerHTML = docs.map(d => {
+    const reached = d.stages_reached || [];
+    const terminal = ['COMPLETED','FAILED','DEAD_LETTER','QUARANTINED'].includes(d.status);
+    const failed = ['FAILED','DEAD_LETTER','QUARANTINED'].includes(d.status);
+    const completedAll = d.status === 'COMPLETED';
+    const chips = PIPELINE_STAGES.map(stage => {
+      let cls = 'pending';
+      if (completedAll || reached.includes(stage)) cls = 'done';
+      if (d.status === stage && !completedAll) cls = failed ? 'failed' : 'active';
+      return `<span class="stage-chip ${cls}">${stage}</span>`;
+    }).join('<i class="stage-arrow fa-solid fa-chevron-right"></i>');
+
+    const duration = d.processing_ms ? (d.processing_ms / 1000).toFixed(2) + 's'
+                   : (terminal ? '—' : 'running');
+    return `<div class="pipeline-row">
+      <div class="pipeline-row-head">
+        <div class="pipeline-name">
+          <i class="fa-solid ${failed ? 'fa-triangle-exclamation' : 'fa-file-lines'}"></i>
+          <span title="${escHtml(d.filename)}">${escHtml(d.filename)}</span>
+        </div>
+        <div class="pipeline-row-meta">
+          ${getStatusBadge(d.status)}
+          <span class="dash-pill ${failed ? 'red' : (d.status === 'COMPLETED' ? 'green' : 'amber')}">${duration}</span>
+          <span>${d.page_count ? d.page_count + 'p' : '—'}</span>
+          <span>${d.event_count} events</span>
+        </div>
+      </div>
+      <div class="pipeline-track">${chips}</div>
+      <div class="pipeline-msg">${escHtml(d.last_message || 'Queued for processing…')}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Compliance Dashboard ──────────────────────────────────────
+async function loadDashboard() {
+  const statsEl = document.getElementById('dash-stats');
+  if (!statsEl) return;
+  statsEl.innerHTML = `<div class="dash-card"><div class="dash-card-label">
+      <i class="fa-solid fa-spinner fa-spin"></i> Loading metrics</div>
+    <div class="dash-card-value">…</div></div>`;
+  try {
+    const res = await fetch(`${API}/documents/stats`);
+    if (!res.ok) throw new Error('stats endpoint returned ' + res.status);
+    renderDashboard(await res.json());
+  } catch (e) {
+    statsEl.innerHTML = `<div class="dash-card bad">
+      <div class="dash-card-label"><i class="fa-solid fa-triangle-exclamation"></i> Dashboard unavailable</div>
+      <div class="dash-card-value">—</div>
+      <div class="dash-card-foot">${escHtml(e.message)}</div></div>`;
+  }
+}
+
+function renderDashboard(s) {
+  const pct = s.machine_readable_pct ?? 0;
+  const cards = [
+    { label: 'Documents ingested', icon: 'fa-file-lines', value: s.total_documents,
+      foot: `${s.total_pages} pages · ${formatSize(s.total_bytes || 0)}` },
+    { label: 'Machine-readable', icon: 'fa-circle-check', cls: pct >= 60 ? 'accent' : 'warn',
+      value: `${pct}%`, foot: `${s.machine_readable} of ${s.total_documents} carry a usable text layer` },
+    { label: 'Avg OCR confidence', icon: 'fa-eye',
+      cls: (s.avg_ocr_confidence ?? 0) >= 80 ? 'accent' : 'warn',
+      value: s.avg_ocr_confidence != null ? s.avg_ocr_confidence + '%' : 'n/a',
+      foot: 'Token confidence across completed extractions' },
+    { label: 'Failed / quarantined', icon: 'fa-triangle-exclamation', cls: s.failed > 0 ? 'bad' : '',
+      value: s.failed,
+      foot: `${s.in_flight} in flight · avg ${s.avg_processing_ms ? (s.avg_processing_ms / 1000).toFixed(1) + 's' : 'n/a'} per document` },
+    { label: 'Rejected at ingestion', icon: 'fa-shield-halved',
+      cls: (s.rejections && s.rejections.total > 0) ? 'warn' : '',
+      value: (s.rejections && s.rejections.total) || 0, foot: 'Blocked by the FR-02 gatekeeper' },
+  ];
+  document.getElementById('dash-stats').innerHTML = cards.map(c => `
+    <div class="dash-card ${c.cls || ''}">
+      <div class="dash-card-label"><i class="fa-solid ${c.icon}"></i> ${c.label}</div>
+      <div class="dash-card-value">${c.value}</div>
+      <div class="dash-card-foot">${escHtml(String(c.foot))}</div>
+    </div>`).join('');
+
+  renderBars('dash-status', s.by_status, 'No jobs recorded yet.', true);
+  renderBars('dash-types', s.by_type, 'No classified documents yet.', false);
+
+  const rej = s.rejections || { total: 0, recent: [] };
+  const box = document.getElementById('dash-rejections');
+  if (rej.recent && rej.recent.length) {
+    box.innerHTML = `<table class="dash-table">
+      <thead><tr><th>Timestamp (UTC)</th><th>File</th><th>Reason</th><th>Size</th></tr></thead>
+      <tbody>${rej.recent.map(r => `<tr>
+        <td>${escHtml(String(r.timestamp || '').replace('T', ' ').replace('+00:00', ''))}</td>
+        <td>${escHtml(r.filename || '—')}</td>
+        <td>${escHtml(String(r.reason || '').slice(0, 150))}</td>
+        <td>${formatSize(r.size_bytes || 0)}</td>
+      </tr>`).join('')}</tbody></table>`;
+  } else {
+    box.innerHTML = `<div class="dash-empty">No rejected uploads yet. Drop a .txt or .docx to demonstrate the gatekeeper blocking it.</div>`;
+  }
+}
+
+function renderBars(targetId, data, emptyMsg, isStatus) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  const entries = Object.entries(data || {}).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) { el.innerHTML = `<div class="dash-empty">${emptyMsg}</div>`; return; }
+  const max = Math.max(1, ...entries.map(e => e[1]));
+  el.innerHTML = entries.map(([key, value]) => `
+    <div class="dash-bar-row">
+      <span title="${escHtml(key)}">${escHtml(key)}</span>
+      <div class="dash-bar-track">
+        <div class="dash-bar-fill ${isStatus ? statusBarClass(key) : ''}" style="width:${Math.round(value / max * 100)}%"></div>
+      </div>
+      <span class="dash-bar-value">${value}</span>
+    </div>`).join('');
+}
+
+function statusBarClass(status) {
+  if (status === 'COMPLETED') return 'ok';
+  if (['FAILED', 'DEAD_LETTER', 'QUARANTINED'].includes(status)) return 'bad';
+  if (['QUEUED', 'UPLOADED', 'ROUTING', 'EXTRACTING', 'CLASSIFYING', 'PARSING', 'INDEXING'].includes(status)) return 'warn';
+  return '';
+}
+
 function getDocIcon(doc) {
   const mime = (doc.mime_type || '').toLowerCase();
   const name = (doc.original_filename || '').toLowerCase();

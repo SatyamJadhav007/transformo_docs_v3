@@ -1,0 +1,11 @@
+flowchart LR
+  I["Input file"] --> P1(("1.0<br/>Validate"))
+  P1 -->|"reject"| R[("Audit log")]
+  P1 -->|"accept"| P2(("2.0<br/>OCR"))
+  P2 --> P3(("3.0<br/>Layout +<br/>tagging"))
+  P3 --> P4(("4.0<br/>Generate"))
+  P4 --> P5(("5.0<br/>Index"))
+  P5 --> O["Machine-readable<br/>output"]
+  P2 --> D[("D1 Documents")]
+  P4 --> D
+  P5 --> X[("D2 Search index")]
